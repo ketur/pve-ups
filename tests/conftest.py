@@ -24,6 +24,16 @@ def _isolated_engine_state(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _isolated_sign_in(tmp_path, monkeypatch):
+    # The setup code, the signed-out sessions and the failed attempts.
+    from app import main
+
+    monkeypatch.setattr(main, "SETUP_CODE_FILE", tmp_path / "setup-code")
+    monkeypatch.setattr(main, "REVOKED_SESSIONS", tmp_path / "revoked-sessions.json")
+    monkeypatch.setattr(main, "_attempts", {})
+
+
+@pytest.fixture(autouse=True)
 def _no_release_check(monkeypatch):
     # Tests never ask GitHub, and what one of them "found" is forgotten afterwards.
     import httpx

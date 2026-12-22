@@ -19,7 +19,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Callable, Optional
 
 from fastapi import (
     Depends,
@@ -98,6 +98,8 @@ AGENT_LAST_JOB = AGENT_DIR / "last_job"  # job_id of the most recent upload (for
 AGENT_LOG = AGENT_DIR / "agent.log"
 UPDATE_DIR = STATE_DIR / "updates"
 AGENT_TIMER_UNIT = Path("/etc/systemd/system/pve-usv-agent.timer")
+SETUP_CODE_FILE = STATE_DIR / "setup-code"  # only while no password is set
+REVOKED_SESSIONS = STATE_DIR / "revoked-sessions.json"  # signed out before they expired
 
 pwd_ctx = CryptContext(schemes=["argon2"], deprecated="auto")
 
@@ -106,28 +108,151 @@ engine: Optional[Engine] = None
 
 
 # --- session helpers --------------------------------------------------------
+def _write_private(path: Path, text: str) -> None:
+    """Write a small state file atomically, readable by the service user only."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
 def _serializer(cfg: AppConfig) -> URLSafeTimedSerializer:
-    return URLSafeTimedSerializer(cfg.session_secret, salt="pve-usv-session")
+    # The password hash is part of the key, so a new password ends every session at once.
+    return URLSafeTimedSerializer(
+        f"{cfg.session_secret}:{cfg.ui_password_hash}", salt="pve-usv-session"
+    )
+
+
+def _session_id(request: Request, cfg: AppConfig) -> Optional[str]:
+    """The id in a correctly signed, unexpired session cookie, else None."""
+    token = request.cookies.get(SESSION_COOKIE)
+    if not token:
+        return None
+    try:
+        return str(_serializer(cfg).loads(token, max_age=SESSION_MAX_AGE))
+    except BadSignature:
+        return None
+
+
+def _revoked_sessions() -> dict[str, float]:
+    """Session id -> time its cookie expires by itself, for sessions that signed out."""
+    try:
+        data = json.loads(REVOKED_SESSIONS.read_text(encoding="utf-8"))
+        return {str(k): float(v) for k, v in data.items()}
+    except FileNotFoundError:
+        return {}
+    except Exception as exc:  # noqa: BLE001 - a damaged file must not lock everyone out
+        log.warning("Could not read the signed-out sessions: %s", exc)
+        return {}
+
+
+def _revoke_session(sid: str) -> None:
+    """Refuse this session from now on, also after a restart."""
+    now = time.time()
+    revoked = {k: v for k, v in _revoked_sessions().items() if v > now}
+    revoked[sid] = now + SESSION_MAX_AGE
+    _write_private(REVOKED_SESSIONS, json.dumps(revoked))
+
+
+def _start_session(cfg: AppConfig, response: Response) -> None:
+    token = _serializer(cfg).dumps(secrets.token_urlsafe(16))
+    response.set_cookie(
+        SESSION_COOKIE, token, max_age=SESSION_MAX_AGE, httponly=True, samesite="lax"
+    )
 
 
 def _is_authenticated(request: Request, cfg: AppConfig) -> bool:
-    # Bootstrap: before a password is set the wizard is open so it can be set.
+    # Nothing is open before a password is set: the first one needs the setup code.
     if not cfg.ui_password_hash:
-        return True
-    token = request.cookies.get(SESSION_COOKIE)
-    if not token:
         return False
-    try:
-        _serializer(cfg).loads(token, max_age=SESSION_MAX_AGE)
-        return True
-    except BadSignature:
-        return False
+    sid = _session_id(request, cfg)
+    return sid is not None and sid not in _revoked_sessions()
 
 
 def require_auth(request: Request):
     assert engine is not None
     if not _is_authenticated(request, engine.cfg):
         raise HTTPException(status_code=401, detail="Authentication required")
+
+
+# --- setup code -------------------------------------------------------------
+# Whoever sets the first password owns the appliance, and an update upload runs as root.
+# So the first password needs a code that only someone with a shell on the machine can
+# read: the installer prints it, and it is in the journal (or "docker logs").
+_SETUP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
+
+
+def _setup_code() -> str:
+    """The code for the first password, created on first use and kept over a restart."""
+    try:
+        code = SETUP_CODE_FILE.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        code = ""
+    if not code:
+        raw = "".join(secrets.choice(_SETUP_ALPHABET) for _ in range(8))
+        code = f"{raw[:4]}-{raw[4:]}"
+        _write_private(SETUP_CODE_FILE, code + "\n")
+    return code
+
+
+def _setup_code_matches(given: Optional[str]) -> bool:
+    def norm(text: str) -> bytes:
+        return re.sub(r"[^A-Z0-9]", "", text.upper()).encode()
+
+    return secrets.compare_digest(norm(given or ""), norm(_setup_code()))
+
+
+# --- password attempts ------------------------------------------------------
+# argon2 is slow on purpose, and the engine polls the UPS on this same event loop: the
+# check runs in a thread, one at a time, and an address that keeps guessing has to wait.
+# Per address, so that somebody guessing cannot lock out the operator.
+ATTEMPTS_FREE = 5
+ATTEMPT_WAIT_MAX_S = 60.0
+ATTEMPT_FORGET_S = 15 * 60.0
+ATTEMPT_CLIENTS_MAX = 1024
+_attempts: dict[str, tuple[int, float]] = {}  # address -> (failures, time of the last)
+_attempt_lock = asyncio.Lock()
+
+
+def _attempt_wait_s(client: str) -> float:
+    """Seconds until this address may try again (0 = now)."""
+    failures, last = _attempts.get(client, (0, 0.0))
+    since = time.monotonic() - last
+    if failures < ATTEMPTS_FREE or since > ATTEMPT_FORGET_S:
+        return 0.0
+    wait = min(ATTEMPT_WAIT_MAX_S, 5.0 * 2 ** min(failures - ATTEMPTS_FREE, 10))
+    return max(0.0, wait - since)
+
+
+def _attempt_failed(client: str) -> None:
+    now = time.monotonic()
+    failures, last = _attempts.pop(client, (0, now))
+    if now - last > ATTEMPT_FORGET_S:
+        failures = 0
+    while len(_attempts) >= ATTEMPT_CLIENTS_MAX:
+        del _attempts[next(iter(_attempts))]  # the one that failed longest ago
+    _attempts[client] = (failures + 1, now)
+    if failures + 1 >= ATTEMPTS_FREE:
+        log.warning("%d failed sign-in attempts from %s", failures + 1, client)
+
+
+async def _check_attempt(request: Request, check: Callable[[], bool], refusal: str) -> None:
+    """Run one password or setup code check; 401 if it fails, 429 after too many."""
+    client = request.client.host if request.client else "?"
+    # The wait is looked up inside the lock: requests sent in parallel all count.
+    async with _attempt_lock:
+        wait = _attempt_wait_s(client)
+        if wait > 0:
+            raise HTTPException(
+                status_code=429, detail="Too many attempts",
+                headers={"Retry-After": str(int(wait) + 1)},
+            )
+        if not await asyncio.to_thread(check):
+            _attempt_failed(client)
+            raise HTTPException(status_code=401, detail=refusal)
+        _attempts.pop(client, None)
 
 
 # --- privileged deploy agent (update + NTP) ---------------------------------
@@ -300,6 +425,11 @@ async def lifespan(app: FastAPI):
     engine = Engine(cfg)
     engine.start()
     log.info("PVE-UPS %s started", __version__)
+    if not cfg.ui_password_hash:
+        try:
+            log.warning("No password set yet. Setup code for the first one: %s", _setup_code())
+        except OSError as exc:  # the engine must run regardless
+            log.error("No password set yet, and the setup code cannot be written: %s", exc)
     # If we just restarted because of an applied update, surface its outcome now.
     try:
         _ingest_agent_result()
@@ -416,22 +546,26 @@ class LoginBody(BaseModel):
 
 
 @app.post("/api/login")
-async def api_login(body: LoginBody, response: Response):
+async def api_login(body: LoginBody, request: Request, response: Response):
     assert engine is not None
-    cfg = engine.cfg
-    if not cfg.ui_password_hash:
+    stored = engine.cfg.ui_password_hash
+    if not stored:
         raise HTTPException(status_code=400, detail="No password set — run the setup first.")
-    if not pwd_ctx.verify(body.password, cfg.ui_password_hash):
-        raise HTTPException(status_code=401, detail="Wrong password")
-    token = _serializer(cfg).dumps("ok")
-    response.set_cookie(
-        SESSION_COOKIE, token, max_age=SESSION_MAX_AGE, httponly=True, samesite="lax"
-    )
+    await _check_attempt(request, lambda: pwd_ctx.verify(body.password, stored), "Wrong password")
+    # Signed with the hash that was checked: a password changed meanwhile ends this one too.
+    _start_session(engine.cfg.model_copy(update={"ui_password_hash": stored}), response)
     return {"ok": True}
 
 
 @app.post("/api/logout")
-async def api_logout(response: Response):
+async def api_logout(request: Request, response: Response):
+    assert engine is not None
+    # Only a session that is still valid is recorded, so nobody else can fill the file.
+    if _is_authenticated(request, engine.cfg):
+        try:
+            _revoke_session(_session_id(request, engine.cfg))
+        except OSError as exc:  # the browser forgets the cookie either way
+            log.warning("Could not record the sign-out: %s", exc)
     response.delete_cookie(SESSION_COOKIE)
     return {"ok": True}
 
@@ -450,23 +584,41 @@ async def api_session(request: Request):
 class PasswordBody(BaseModel):
     new_password: str
     current_password: Optional[str] = None
+    setup_code: Optional[str] = None  # for the first password only
 
 
 @app.post("/api/password")
-async def api_password(body: PasswordBody, request: Request):
+async def api_password(body: PasswordBody, request: Request, response: Response):
     assert engine is not None
-    cfg = engine.cfg
-    # If a password already exists, require the current one.
-    if cfg.ui_password_hash:
-        if not body.current_password or not pwd_ctx.verify(
-            body.current_password, cfg.ui_password_hash
-        ):
-            raise HTTPException(status_code=401, detail="Current password is wrong")
+    stored = engine.cfg.ui_password_hash
+    # If a password already exists, require the current one; the first needs the setup code.
+    if stored:
+        await _check_attempt(
+            request,
+            lambda: bool(body.current_password) and pwd_ctx.verify(body.current_password, stored),
+            "Current password is wrong",
+        )
+    else:
+        await _check_attempt(
+            request, lambda: _setup_code_matches(body.setup_code), "Setup code is wrong"
+        )
     if len(body.new_password) < 6:
         raise HTTPException(status_code=400, detail="Password too short (min. 6 characters)")
-    cfg.ui_password_hash = pwd_ctx.hash(body.new_password)
+    new_hash = await asyncio.to_thread(pwd_ctx.hash, body.new_password)
+    # Read again: the configuration may have been saved while the hash was computed.
+    cfg = engine.cfg
+    if cfg.ui_password_hash != stored:
+        raise HTTPException(status_code=409, detail="The password was changed in the meantime")
+    cfg.ui_password_hash = new_hash
     save_config(cfg)
     engine.update_config(cfg)
+    if stored:
+        _start_session(cfg, response)  # every other session has just ended
+    else:
+        try:
+            SETUP_CODE_FILE.unlink(missing_ok=True)
+        except OSError as exc:  # useless from here on: a password exists
+            log.warning("Could not remove the setup code: %s", exc)
     return {"ok": True}
 
 

@@ -38,4 +38,11 @@ systemctl enable --now pve-usv-agent.timer
 IP=$(hostname -I | awk '{print $1}')
 echo ""
 echo ">> Done. Webinterface:  http://${IP}:8080"
-echo ">> On first access you set a password, then the setup wizard starts."
+# The app writes the code for the first password when it starts without one.
+CODE_FILE=/var/lib/pve-usv/setup-code
+for _ in $(seq 1 15); do [ -s "$CODE_FILE" ] && break; sleep 1; done
+if [ -s "$CODE_FILE" ]; then
+  echo ">> Setup code for the first password:  $(cat "$CODE_FILE")"
+else
+  echo ">> No setup code yet. Unless a password is already set, read it later with:  cat $CODE_FILE"
+fi

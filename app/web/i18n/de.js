@@ -42,6 +42,7 @@ I18N.de = {
   "login.show_pw": "Passwort anzeigen",
   "login.hide_pw": "Passwort verbergen",
   "login.wrong_pw": "Das Passwort stimmt nicht",
+  "login.too_many": "Zu viele Versuche. In einer Minute erneut versuchen.",
   "login.offline": "PVE-UPS antwortet nicht",
   "login.status_mains": "Alle USVs am Netz",
   "login.status_mains_one": "{ups} am Netz",
@@ -52,6 +53,8 @@ I18N.de = {
   "firstrun.help": "Für diese Weboberfläche. Mindestens 6 Zeichen.",
   "firstrun.password": "Neues Passwort",
   "firstrun.repeat": "Passwort wiederholen",
+  "firstrun.code": "Einrichtungscode",
+  "firstrun.code_help": "Steht am Ende der Installation. Oder in der Shell des Containers:",
   "firstrun.start": "Festlegen und einrichten",
   "targets.ready": "{ok} von {n} Zielen bereit",
   "targets.ready_one": "Das Ziel ist bereit",
@@ -649,6 +652,7 @@ I18N.de = {
   "err.w_empty": "Name oder URL eintragen. Ohne beides geht dieser Kanal beim Speichern verloren.",
   "err.pw_differs": "Die Passwörter sind verschieden",
   "err.pw_short": "Mindestens 6 Zeichen",
+  "err.setup_code": "Der Einrichtungscode stimmt nicht",
   "err.integer": "Nur ganze Zahlen",
 
   // save bar

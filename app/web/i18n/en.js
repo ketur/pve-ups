@@ -41,6 +41,7 @@ I18N.en = {
   "login.show_pw": "Show password",
   "login.hide_pw": "Hide password",
   "login.wrong_pw": "The password is wrong",
+  "login.too_many": "Too many attempts. Try again in a minute.",
   "login.offline": "PVE-UPS does not answer",
   "login.status_mains": "All UPS devices on mains",
   "login.status_mains_one": "{ups} on mains",
@@ -51,6 +52,8 @@ I18N.en = {
   "firstrun.help": "For this web interface. At least 6 characters.",
   "firstrun.password": "New password",
   "firstrun.repeat": "Repeat password",
+  "firstrun.code": "Setup code",
+  "firstrun.code_help": "Shown at the end of the installation. Or in the shell of the container:",
   "firstrun.start": "Set and start",
   "targets.ready": "{ok} of {n} targets ready",
   "targets.ready_one": "The target is ready",
@@ -648,6 +651,7 @@ I18N.en = {
   "err.w_empty": "Enter a name or a URL. Without both, this channel is lost when saving.",
   "err.pw_differs": "The passwords differ",
   "err.pw_short": "At least 6 characters",
+  "err.setup_code": "The setup code is wrong",
   "err.integer": "Whole numbers only",
 
   // save bar

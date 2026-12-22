@@ -111,7 +111,9 @@ Alles andere funktioniert wie im LXC.
 
 ### Erste Schritte
 
-1. **`http://<adresse>:8080`** öffnen und ein Passwort setzen.
+1. **`http://<adresse>:8080`** öffnen und ein Passwort setzen. Dafür wird der
+   **Einrichtungscode** gebraucht, den die Installation am Ende ausgibt; er steht auch im Container in
+   `/var/lib/pve-usv/setup-code` (Docker: `docker exec pve-ups cat /var/lib/pve-usv/setup-code`).
 2. Unter **Einstellungen** die USVs und Ziele anlegen. Jeder Eintrag hat einen Knopf **Testen**.
 3. Läuft PVE-UPS auf einem der Ziele, dort **Hier läuft PVE-UPS** anhaken: Dieses Ziel geht
    immer zuletzt. In einem Cluster, dessen Gäste zuerst gestoppt werden, stattdessen den

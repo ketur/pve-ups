@@ -414,6 +414,9 @@ def test_the_first_start_asks_for_a_password(open_ui, appliance):
     assert ui.screen() == "firstrun"
     ui.set_first_password("short")
     assert ui.first_run_error() and not appliance.cfg.ui_password_hash
+    ui.set_first_password("long enough", code="WRONG-CODE")
+    ui.wait_for(lambda: ui.first_run_error() == ui.t("err.setup_code"), "the refusal of the code")
+    assert not appliance.cfg.ui_password_hash
     ui.set_first_password("long enough")
     ui.wait_for(lambda: ui.screen() == "login", "the sign-in page")
     ui.login("long enough")

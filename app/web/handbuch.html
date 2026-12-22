@@ -718,7 +718,10 @@ curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install
     <h2 id="install-setup">Einrichten</h2>
     <ol class="steps">
       <li><b>Passwort festlegen</b>
-        <p>Beim ersten Aufruf fragt das Webinterface danach.</p>
+        <p>Beim ersten Aufruf fragt das Webinterface danach, zusammen mit dem <b>Einrichtungscode</b>, den die
+        Installation am Ende ausgibt. Solange kein Passwort gesetzt ist, steht der Code auch im Container:
+        <code>cat /var/lib/pve-usv/setup-code</code>, mit Docker
+        <code>docker exec pve-ups cat /var/lib/pve-usv/setup-code</code>.</p>
       </li>
       <li><b>USVs anlegen</b>
         <p>Quelle, Adresse und Zugangsdaten: <a href="#snmp">SNMP</a>, <a href="#nut">NUT</a> oder

@@ -42,6 +42,7 @@ I18N.it = {
   "login.show_pw": "Mostra password",
   "login.hide_pw": "Nascondi password",
   "login.wrong_pw": "La password è errata",
+  "login.too_many": "Troppi tentativi. Riprova tra un minuto.",
   "login.offline": "PVE-UPS non risponde",
   "login.status_mains": "Tutti gli UPS su rete",
   "login.status_mains_one": "{ups} su rete",
@@ -52,6 +53,8 @@ I18N.it = {
   "firstrun.help": "Per questa interfaccia web. Almeno 6 caratteri.",
   "firstrun.password": "Nuova password",
   "firstrun.repeat": "Ripeti password",
+  "firstrun.code": "Codice di configurazione",
+  "firstrun.code_help": "Mostrato alla fine dell'installazione. Oppure nella shell del container:",
   "firstrun.start": "Imposta e configura",
   "targets.ready": "{ok} di {n} target pronti",
   "targets.ready_one": "Il target è pronto",
@@ -649,6 +652,7 @@ I18N.it = {
   "err.w_empty": "Inserire un nome o un URL. Senza entrambi, questo canale va perso al salvataggio.",
   "err.pw_differs": "Le password non coincidono",
   "err.pw_short": "Almeno 6 caratteri",
+  "err.setup_code": "Il codice di configurazione è errato",
   "err.integer": "Solo numeri interi",
 
   // save bar

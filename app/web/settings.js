@@ -522,7 +522,7 @@ $("pwForm").onsubmit = async (e) => {
     });
     say($("pwMsg"), "ok", t("msg.pw_changed"));
     $("cur_pw").value = ""; $("chg_pw").value = "";
-  } catch (err) { say($("pwMsg"), "bad", err.message); }
+  } catch (err) { say($("pwMsg"), "bad", authError(err)); }
 };
 
 $("exportBtn").onclick = async () => {

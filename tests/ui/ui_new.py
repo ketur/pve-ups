@@ -2,6 +2,7 @@
 
 import re
 
+from app import main
 from ui_page import KINDS, Banner, Card, Ui
 
 
@@ -154,7 +155,8 @@ class NewUi(Ui):
         text = super().text(field_id)
         return self.signed(self.page.locator("#" + field_id), text) if field_id in self.RESULTS else text
 
-    def set_first_password(self, password):
+    def set_first_password(self, password, code=None):
+        self.page.locator("#setupCode").fill(main._setup_code() if code is None else code)
         # Typed twice: at this point nobody can recover from a typing error.
         self.page.locator("#newPw2").fill(password)
         super().set_first_password(password)

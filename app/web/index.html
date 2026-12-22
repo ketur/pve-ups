@@ -123,6 +123,11 @@
         <div class="cap"><svg role="img" aria-label="PVE-UPS" viewBox="0 0 196 44"><use href="#logo"></use></svg></div>
         <form id="firstrunForm">
           <div><h1 data-i18n="firstrun.heading">Set password</h1><p class="muted" id="newPwHint" data-i18n="firstrun.help">For this web interface. At least 6 characters.</p></div>
+          <div>
+            <label for="setupCode" data-i18n="firstrun.code">Setup code</label>
+            <input type="text" id="setupCode" name="setup-code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="setupCodeHint" />
+            <p class="muted" id="setupCodeHint"><span data-i18n="firstrun.code_help">Shown at the end of the installation. Or in the shell of the container:</span> <code>cat /var/lib/pve-usv/setup-code</code></p>
+          </div>
           <input type="text" id="firstUser" name="username" class="visually-hidden"
                  value="pve-ups" autocomplete="username" tabindex="-1" aria-hidden="true" />
           <div>

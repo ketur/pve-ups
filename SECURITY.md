@@ -17,5 +17,7 @@ steps to reproduce.
 - The appliance is designed for **trusted management networks**. The read-only endpoints
   (`/api/status`, `/api/health`) are intentionally unauthenticated but never expose
   secrets; all modifying endpoints are password-protected.
+- The first password can only be set with the setup code, which takes shell access to the
+  appliance to read. Until then no other modifying endpoint answers.
 - The configuration export contains credentials in plain text by design (for
   backup/migration) — handle exported files accordingly.

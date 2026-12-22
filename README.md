@@ -110,7 +110,9 @@ Everything else works as in the LXC.
 
 ### First steps
 
-1. Open **`http://<address>:8080`** and set a password.
+1. Open **`http://<address>:8080`** and set a password. It asks for the **setup code** printed at
+   the end of the installation; it is also in `/var/lib/pve-usv/setup-code` inside the container
+   (Docker: `docker exec pve-ups cat /var/lib/pve-usv/setup-code`).
 2. Under **Settings**, add your UPS devices and targets. Every entry has a **Test** button.
 3. If PVE-UPS runs on one of the targets, tick **PVE-UPS runs here** there: that target always
    goes last. In a cluster whose guests are stopped first, pick the container under

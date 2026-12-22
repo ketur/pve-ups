@@ -304,6 +304,7 @@ body.signed-out main { align-items: center; justify-content: center; }
 .signin form { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 14px; }
 .signin label { display: block; font-weight: 600; margin-bottom: 5px; }
 .signin input:not(.visually-hidden) { height: 40px; }
+.signin input + .muted { margin-top: 6px; }
 .signin .btn.primary { height: 40px; width: 100%; }
 .pwfield { position: relative; }
 .pwfield input { padding-right: 44px; }

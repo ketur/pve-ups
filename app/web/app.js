@@ -147,7 +147,7 @@ async function boot() {
   if (pollTimer) clearInterval(pollTimer);
   const view = s.password_set ? "login" : "firstrun";
   show(view);
-  $(view === "login" ? "loginPw" : "newPw").focus();
+  $(view === "login" ? "loginPw" : "setupCode").focus();
   if (view === "login") {
     refreshSignIn();
     pollTimer = setInterval(refreshSignIn, 3000);
@@ -203,16 +203,22 @@ function applyDeploymentMode() {
 // key for free, which used to need a keydown listener of its own.
 function formError(id, text) { say($(id), "bad", text); }
 
+// What the server answers to a refused sign-in or first password, in the language of the page.
+const AUTH_ERRORS = { "Wrong password": "login.wrong_pw", "Too many attempts": "login.too_many",
+  "Setup code is wrong": "err.setup_code" };
+const authError = (err) => AUTH_ERRORS[err.message] ? t(AUTH_ERRORS[err.message]) : err.message;
+
 $("firstrunForm").onsubmit = async (e) => {
   e.preventDefault();
-  const pw = $("newPw").value;
+  const pw = $("newPw").value, code = $("setupCode").value.trim();
+  if (!code) { formError("firstErr", t("err.setup_code")); $("setupCode").focus(); return; }
   // The rule itself lives in the backend; said here before anything is sent.
   if (pw.length < 6) { formError("firstErr", t("err.pw_short")); $("newPw").focus(); return; }
   if (pw !== $("newPw2").value) { formError("firstErr", t("err.pw_differs")); $("newPw2").focus(); return; }
   try {
-    await api("/api/password", "POST", { new_password: pw });
+    await api("/api/password", "POST", { new_password: pw, setup_code: code });
     location.reload();
-  } catch (err) { formError("firstErr", err.message); }
+  } catch (err) { formError("firstErr", authError(err)); }
 };
 
 $("loginForm").onsubmit = async (e) => {
@@ -223,7 +229,7 @@ $("loginForm").onsubmit = async (e) => {
     $("loginPw").value = "";
     enterApp();
   } catch (err) {
-    formError("loginErr", err.message === "Wrong password" ? t("login.wrong_pw") : err.message);
+    formError("loginErr", authError(err));
     $("loginPw").select();
   }
 };
