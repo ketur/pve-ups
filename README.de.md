@@ -47,13 +47,13 @@ In der Node-Shell ausführen (Weboberfläche → Node → `>_ Shell`, als root).
 aktuelle Release und legt den Container an:
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh)"
+bash -c "$(curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh)"
 ```
 
 Mit Optionen, etwa einer festen Adresse:
 
 ```bash
-curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh | bash -s -- \
+curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh | bash -s -- \
   --ctid 950 --ip 10.0.0.50/24 --gateway 10.0.0.1 --hostname pve-usv
 ```
 
@@ -87,7 +87,7 @@ Das Image ist Multi-Arch (`amd64`, `arm64`, `arm/v7`) und läuft damit auch auf 
 Raspberry Pi:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/ffind-dev/pve-ups/main/docker-compose.example.yml
+curl -fsSLO https://raw.githubusercontent.com/ketur/pve-ups/dev/docker-compose.example.yml
 mv docker-compose.example.yml docker-compose.yml
 docker compose up -d
 ```
@@ -264,7 +264,7 @@ Rechte für Cluster, Ceph, zwei Räume und das Abschalten der USV.
 ## Updates
 
 `pve-usv-<version>.tar.gz` von der
-[Release-Seite](https://github.com/ffind-dev/pve-ups/releases) laden und unter
+[Release-Seite](https://github.com/ketur/pve-ups/releases) laden und unter
 **Einstellungen → System** hochladen. Die Konfiguration bleibt erhalten, und vor jedem Update
 wird eine Kopie davon angelegt. Mit Docker das neue Image ziehen.
 

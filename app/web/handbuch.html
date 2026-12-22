@@ -700,9 +700,9 @@
       <li><b>Befehl ausführen</b>
         <p>Das Skript lädt das aktuelle Release-Paket von GitHub, entpackt es und legt den LXC an.</p>
         <div class="code"><div><span>Shell auf dem Proxmox-Knoten</span></div>
-<pre><code>bash -c "$(curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh)"
+<pre><code>bash -c "$(curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh)"
 # z. B. mit fester IP:
-curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh | bash -s -- \
+curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh | bash -s -- \
   --ctid 950 --ip 10.0.0.50/24 --gateway 10.0.0.1 --hostname pve-usv</code></pre>
         </div>
       </li>
@@ -3432,7 +3432,7 @@ curl -s http://&lt;container-ip&gt;:8080/api/status \
     <ol class="steps">
       <li><b>Release-Paket herunterladen</b>
         <p><code>pve-usv-&lt;version&gt;.tar.gz</code> von der
-        <a href="https://github.com/ffind-dev/pve-ups/releases" target="_blank" rel="noopener">GitHub-Release-Seite</a>.</p>
+        <a href="https://github.com/ketur/pve-ups/releases" target="_blank" rel="noopener">GitHub-Release-Seite</a>.</p>
       </li>
       <li><b>Hochladen</b>
         <p>Unter <i>Einstellungen → System → Update</i> mit „Update-Paket hochladen“. Angenommen werden
@@ -3608,7 +3608,7 @@ curl -s http://&lt;container-ip&gt;:8080/api/status \
         <div class="code"><div><span>docker-compose.yml</span></div>
 <pre><code>services:
   pve-ups:
-    image: ghcr.io/ffind-dev/pve-ups:latest
+    image: ghcr.io/ketur/pve-ups:latest
     container_name: pve-ups
     restart: unless-stopped
     ports: ["8080:8080"]
@@ -3659,7 +3659,7 @@ volumes:
 
     <h2 id="docker-image">Das Image</h2>
     <p>Bei jedem Release wird ein Image nach
-    <a href="https://github.com/ffind-dev/pve-ups/pkgs/container/pve-ups" target="_blank" rel="noopener"><code>ghcr.io/ffind-dev/pve-ups</code></a>
+    <a href="https://github.com/ketur/pve-ups/pkgs/container/pve-ups" target="_blank" rel="noopener"><code>ghcr.io/ketur/pve-ups</code></a>
     veröffentlicht. Es ist Multi-Arch: <code>linux/amd64</code>, <code>linux/arm64</code> und
     <code>linux/arm/v7</code>. Damit läuft es auch auf einem Raspberry Pi 3/4/5 mit 64- oder
     32-Bit-Betriebssystem, und Docker wählt die passende Variante selbst. Ein solches Kleingerät belastet
@@ -4999,7 +4999,7 @@ systemctl start pve-usv-agent.service</code></pre>
   <footer class="foot">
     <span>PVE-UPS 4.8.0</span><span>© 2026 Florian Finder</span>
     <a href="https://github.com/ffind-dev/pve-ups" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-git"></use></svg>GitHub</a>
-    <a href="https://github.com/ffind-dev/pve-ups/releases" target="_blank" rel="noopener">Releases</a>
+    <a href="https://github.com/ketur/pve-ups/releases" target="_blank" rel="noopener">Releases</a>
     <a href="https://github.com/ffind-dev/pve-ups/issues" target="_blank" rel="noopener">Fehler melden</a>
     <a href="https://github.com/ffind-dev/pve-ups/security/policy" target="_blank" rel="noopener">Sicherheitslücke melden</a>
     <span class="ai">Entwickelt mit KI-Unterstützung.</span>

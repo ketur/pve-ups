@@ -24,7 +24,7 @@ set -euo pipefail
 # the release tarball, unpacks it and re-executes the install.sh contained in
 # it. If the tree is already unpacked (deploy/ next to it), nothing happens.
 # `curl -fsSL` follows GitHub's release redirects; both vars stay overridable.
-PVE_USV_BASE_URL="${PVE_USV_BASE_URL:-https://github.com/ffind-dev/pve-ups/releases/latest/download}"
+PVE_USV_BASE_URL="${PVE_USV_BASE_URL:-https://github.com/ketur/pve-ups/releases/latest/download}"
 PVE_USV_TARBALL="${PVE_USV_TARBALL:-pve-usv-latest.tar.gz}"
 
 _self_dir="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"

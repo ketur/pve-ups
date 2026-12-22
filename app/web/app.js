@@ -321,7 +321,7 @@ function checkAppVersion(version) {
 
 // A newer release, if somebody asked for the check (app/release_check.py). Only a link:
 // downloading and uploading stay with the reader.
-const releaseUrl = (version) => "https://github.com/ffind-dev/pve-ups/releases/tag/v" + encodeURIComponent(version);
+const releaseUrl = (version) => "https://github.com/ketur/pve-ups/releases/tag/v" + encodeURIComponent(version);
 
 function drawUpdateNote(version) {
   const el = $("updateNote");

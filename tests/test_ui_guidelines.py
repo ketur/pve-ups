@@ -64,7 +64,8 @@ def test_every_icon_exists_and_is_used():
 def test_the_interface_talks_to_nobody_else():
     foreign = {u for src in (*SOURCES.values(), STYLE)
                for u in re.findall(r"""https?://[^\s"'`<>)]+""", src)}
-    allowed = ("http://www.w3.org/", "https://github.com/ffind-dev/pve-ups")
+    allowed = ("http://www.w3.org/", "https://github.com/ffind-dev/pve-ups",
+               "https://github.com/ketur/pve-ups")
     # What is left are examples inside placeholders and texts, never something that is loaded.
     loaded = {u for src in SOURCES.values() for u in re.findall(r'(?:src|href|fetch\()="?(https?://[^\s"]+)', src)}
     assert all(u.startswith(allowed) for u in loaded), loaded

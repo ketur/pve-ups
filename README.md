@@ -47,13 +47,13 @@ Run in the node shell (web UI → node → `>_ Shell`, as root). The script down
 release and creates the container:
 
 ```bash
-bash -c "$(curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh)"
+bash -c "$(curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh)"
 ```
 
 With options, for example a static address:
 
 ```bash
-curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh | bash -s -- \
+curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh | bash -s -- \
   --ctid 950 --ip 10.0.0.50/24 --gateway 10.0.0.1 --hostname pve-usv
 ```
 
@@ -86,7 +86,7 @@ PVE-UPS is also listed on [community-scripts.org](https://community-scripts.org/
 The image is multi-arch (`amd64`, `arm64`, `arm/v7`), so it also runs on a Raspberry Pi:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/ffind-dev/pve-ups/main/docker-compose.example.yml
+curl -fsSLO https://raw.githubusercontent.com/ketur/pve-ups/dev/docker-compose.example.yml
 mv docker-compose.example.yml docker-compose.yml
 docker compose up -d
 ```
@@ -256,7 +256,7 @@ privileges, Ceph, two rooms and the UPS power-off.
 ## Updates
 
 Download `pve-usv-<version>.tar.gz` from the
-[releases page](https://github.com/ffind-dev/pve-ups/releases) and upload it under
+[releases page](https://github.com/ketur/pve-ups/releases) and upload it under
 **Settings → System**. The configuration is kept, and a copy of it is made before every update.
 With Docker, pull the new image.
 

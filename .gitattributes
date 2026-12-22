@@ -19,6 +19,8 @@ README.md       export-ignore
 README.de.md    export-ignore
 Screenshots/    export-ignore
 CHANGELOG.md    export-ignore
+CHANGELOG.fork.md export-ignore
+FORK.md         export-ignore
 SECURITY.md     export-ignore
 .github/        export-ignore
 docs/           export-ignore

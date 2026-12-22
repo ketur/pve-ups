@@ -327,7 +327,7 @@ def test_a_guest_list_that_cannot_be_read_says_so(open_ui, devices):
 
 
 # --- looking for a new release ---------------------------------------------------------------
-RELEASES = "https://github.com/ffind-dev/pve-ups/releases"
+RELEASES = "https://github.com/ketur/pve-ups/releases"
 
 
 def _found(available=None, error=None):

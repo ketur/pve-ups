@@ -133,6 +133,11 @@ async def test_the_request_says_nothing_about_the_appliance(github):
     ("4.8.0", "v4.8.0", None),
     ("4.10.0", "v4.9.0", None),
     ("4.8.0", "v4.7.0", None),        # a build that is ahead of the last release
+    ("4.8.0", "v4.8.0.1", "4.8.0.1"),  # the fork's own releases, see FORK.md
+    ("4.8.0.1", "v4.8.0.2", "4.8.0.2"),
+    ("4.8.0.2", "v4.9.0.1", "4.9.0.1"),
+    ("4.8.0.1", "v4.8.0.1", None),
+    ("4.8.0.1", "v4.8.0", None),
 ])
 @pytest.mark.asyncio
 async def test_only_a_newer_release_is_reported(github, monkeypatch, running, tag, expected):
@@ -149,6 +154,7 @@ async def test_only_a_newer_release_is_reported(github, monkeypatch, running, ta
     "https://github.com/someone/pve-ups/releases/tag/v9.0.0",
     TAG + "v9.0.0/../../../../someone/else",
     TAG + "v9.0.0-rc1",
+    TAG + "v9.0.0.1.2",
     TAG + "v9.0.0\"><script>",
     TAG + "nightly",
     release_check.RELEASES_URL,

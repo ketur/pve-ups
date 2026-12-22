@@ -33,24 +33,30 @@ from . import __version__
 
 log = logging.getLogger("pve-usv.release")
 
-RELEASES_URL = "https://github.com/ffind-dev/pve-ups/releases"
+RELEASES_URL = "https://github.com/ketur/pve-ups/releases"
 TIMEOUT_S = 10.0
 DEADLINE_S = 15.0  # backstop for what httpx does not bound, as in targets.py
 INTERVAL_S = 24 * 3600.0
 TICK_S = 60.0
 
-# The whole address, not just its end: only a release of this project counts.
-_RELEASE_RE = re.compile(re.escape(RELEASES_URL) + r"/tag/v(\d{1,6})\.(\d{1,6})\.(\d{1,6})")
+# The whole address, not just its end: only a release of this project counts. Releases of
+# this fork have a fourth number: 4.8.0.1 is upstream's 4.8.0 plus our changes (FORK.md).
+_RELEASE_RE = re.compile(re.escape(RELEASES_URL) + r"/tag/v(\d{1,6}(?:\.\d{1,6}){2,3})")
 
-_latest: Optional[tuple[int, int, int]] = None
+_latest: Optional[tuple[int, ...]] = None
 _checked_at: Optional[float] = None  # wall clock, for the page
 _error: Optional[str] = None
 _asked: Optional[float] = None  # monotonic, for the interval
 
 
-def _parse(version: str) -> Optional[tuple[int, int, int]]:
-    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", version)
-    return (int(m[1]), int(m[2]), int(m[3])) if m else None
+def _parse(version: str) -> Optional[tuple[int, ...]]:
+    if not re.fullmatch(r"\d+(\.\d+){2,3}", version):
+        return None
+    return tuple(int(n) for n in version.split("."))
+
+
+def _text(version: tuple[int, ...]) -> str:
+    return ".".join(str(n) for n in version)
 
 
 def _client() -> httpx.AsyncClient:
@@ -59,13 +65,13 @@ def _client() -> httpx.AsyncClient:
     )
 
 
-async def _ask() -> tuple[int, int, int]:
+async def _ask() -> tuple[int, ...]:
     async with _client() as client:
         r = await client.head(f"{RELEASES_URL}/latest")
     m = _RELEASE_RE.fullmatch(r.headers.get("location", ""))
     if not r.is_redirect or not m:
         raise ValueError(f"unexpected answer (HTTP {r.status_code})")
-    return int(m[1]), int(m[2]), int(m[3])
+    return _parse(m[1])
 
 
 async def check() -> dict:
@@ -94,14 +100,14 @@ def available() -> Optional[str]:
     running = _parse(__version__)
     if _latest is None or running is None or _latest <= running:
         return None
-    return "%d.%d.%d" % _latest
+    return _text(_latest)
 
 
 def state() -> dict:
     new = available()
     return {
         "available": new,
-        "latest": "%d.%d.%d" % _latest if _latest else None,
+        "latest": _text(_latest) if _latest else None,
         # Built from the parsed version, never taken from the answer.
         "url": f"{RELEASES_URL}/tag/v{new}" if new else f"{RELEASES_URL}",
         "checked_at": _checked_at,

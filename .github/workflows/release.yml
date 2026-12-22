@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*.*.*.*"]  # 4.8.0.1: releases of this fork, never upstream's v4.8.0 (FORK.md)
 
 permissions:
   contents: write
@@ -14,43 +14,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify tag matches __version__
-        run: |
-          VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/__init__.py)"
-          TAG="${GITHUB_REF_NAME#v}"
-          if [ "$VERSION" != "$TAG" ]; then
-            echo "Tag v$TAG does not match __version__ $VERSION" >&2
-            exit 1
-          fi
+      - name: Put the version of the tag into the package
+        run: bash scripts/stamp-version.sh "$GITHUB_REF_NAME"
 
       - name: Build dist tarball
-        run: bash scripts/make-dist.sh --committed "$GITHUB_REF_NAME"
+        run: bash scripts/make-dist.sh
 
       - name: Extract changelog highlights for the release body
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           # The release notes carry the short "### Highlights" block only (3-4 bullets,
-          # the same ones the manuals show); the unabridged version stays in CHANGELOG.md.
+          # the same ones the manuals show); the unabridged version stays in CHANGELOG.fork.md.
           awk -v ver="$VERSION" '
             $0 ~ "^## \\[" ver "\\]" {on=1; next}
             on && /^## \[/ {exit}
             on && /^### Highlights/ {hl=1; next}
             hl && /^### / {exit}
             hl {print}
-          ' CHANGELOG.md > release-body.md
+          ' CHANGELOG.fork.md > release-body.md
           # fall back to the whole section for tags predating the Highlights convention
           if ! grep -q "[^[:space:]]" release-body.md; then
             awk -v ver="$VERSION" '
               $0 ~ "^## \\[" ver "\\]" {on=1; next}
               on && /^## \[/ {exit}
               on {print}
-            ' CHANGELOG.md > release-body.md
+            ' CHANGELOG.fork.md > release-body.md
           fi
           # ... and to a minimal body if the section is missing/empty as well
           if ! grep -q "[^[:space:]]" release-body.md; then
             echo "Release $GITHUB_REF_NAME" > release-body.md
           fi
-          printf '\nFull changelog: %s/blob/%s/CHANGELOG.md\n' \
+          printf '\nFull changelog: %s/blob/%s/CHANGELOG.fork.md\n' \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> release-body.md
 
       - name: Create GitHub release with assets
@@ -69,16 +63,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify tag matches __version__
+      - name: Put the version of the tag into the image
         id: version
         run: |
-          VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' app/__init__.py)"
-          TAG="${GITHUB_REF_NAME#v}"
-          if [ "$VERSION" != "$TAG" ]; then
-            echo "Tag v$TAG does not match __version__ $VERSION" >&2
-            exit 1
-          fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          bash scripts/stamp-version.sh "$GITHUB_REF_NAME"
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       # Emulates arm64/arm/v7 on the amd64 runner (Raspberry Pi 3/4/5, 64- and 32-bit OS).
       - uses: docker/setup-qemu-action@v3
@@ -99,6 +88,6 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64,linux/arm/v7
           tags: |
-            ghcr.io/ffind-dev/pve-ups:${{ steps.version.outputs.version }}
-            ghcr.io/ffind-dev/pve-ups:${{ github.ref_name }}
-            ghcr.io/ffind-dev/pve-ups:latest
+            ghcr.io/ketur/pve-ups:${{ steps.version.outputs.version }}
+            ghcr.io/ketur/pve-ups:${{ github.ref_name }}
+            ghcr.io/ketur/pve-ups:latest

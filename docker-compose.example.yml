@@ -8,7 +8,7 @@
 # Proxmox host in that range. See the README/manual "Docker" section.
 services:
   pve-ups:
-    image: ghcr.io/ffind-dev/pve-ups:latest
+    image: ghcr.io/ketur/pve-ups:latest
     container_name: pve-ups
     restart: unless-stopped
     ports:

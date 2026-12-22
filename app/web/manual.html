@@ -696,9 +696,9 @@
       <li><b>Run the command</b>
         <p>The script downloads the latest release package from GitHub, unpacks it and creates the LXC.</p>
         <div class="code"><div><span>Shell on the Proxmox node</span></div>
-<pre><code>bash -c "$(curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh)"
+<pre><code>bash -c "$(curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh)"
 # e.g. with a static IP:
-curl -fsSL https://github.com/ffind-dev/pve-ups/releases/latest/download/install.sh | bash -s -- \
+curl -fsSL https://github.com/ketur/pve-ups/releases/latest/download/install.sh | bash -s -- \
   --ctid 950 --ip 10.0.0.50/24 --gateway 10.0.0.1 --hostname pve-usv</code></pre>
         </div>
       </li>
@@ -3357,7 +3357,7 @@ curl -s http://&lt;container-ip&gt;:8080/api/status \
     <ol class="steps">
       <li><b>Download the release package</b>
         <p><code>pve-usv-&lt;version&gt;.tar.gz</code> from the
-        <a href="https://github.com/ffind-dev/pve-ups/releases" target="_blank" rel="noopener">GitHub
+        <a href="https://github.com/ketur/pve-ups/releases" target="_blank" rel="noopener">GitHub
         releases page</a>.</p>
       </li>
       <li><b>Upload it</b>
@@ -3527,7 +3527,7 @@ curl -s http://&lt;container-ip&gt;:8080/api/status \
         <div class="code"><div><span>docker-compose.yml</span></div>
 <pre><code>services:
   pve-ups:
-    image: ghcr.io/ffind-dev/pve-ups:latest
+    image: ghcr.io/ketur/pve-ups:latest
     container_name: pve-ups
     restart: unless-stopped
     ports: ["8080:8080"]
@@ -3577,7 +3577,7 @@ volumes:
 
     <h2 id="docker-image">The image</h2>
     <p>An image is published on every release to
-    <a href="https://github.com/ffind-dev/pve-ups/pkgs/container/pve-ups" target="_blank" rel="noopener"><code>ghcr.io/ffind-dev/pve-ups</code></a>.
+    <a href="https://github.com/ketur/pve-ups/pkgs/container/pve-ups" target="_blank" rel="noopener"><code>ghcr.io/ketur/pve-ups</code></a>.
     It is multi-arch: <code>linux/amd64</code>, <code>linux/arm64</code> and <code>linux/arm/v7</code>. So
     it also runs on a Raspberry Pi 3/4/5 with either a 64-bit or a 32-bit OS, and Docker picks the right
     variant. A small device like that draws little from the battery and keeps running while the machines it
@@ -4878,7 +4878,7 @@ systemctl start pve-usv-agent.service</code></pre>
   <footer class="foot">
     <span>PVE-UPS 4.8.0</span><span>© 2026 Florian Finder</span>
     <a href="https://github.com/ffind-dev/pve-ups" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-git"></use></svg>GitHub</a>
-    <a href="https://github.com/ffind-dev/pve-ups/releases" target="_blank" rel="noopener">Releases</a>
+    <a href="https://github.com/ketur/pve-ups/releases" target="_blank" rel="noopener">Releases</a>
     <a href="https://github.com/ffind-dev/pve-ups/issues" target="_blank" rel="noopener">Report an issue</a>
     <a href="https://github.com/ffind-dev/pve-ups/security/policy" target="_blank" rel="noopener">Report a vulnerability</a>
     <span class="ai">Developed with AI assistance.</span>
