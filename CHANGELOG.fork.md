@@ -4,6 +4,13 @@ What `ketur/pve-ups` changes on top of the upstream release it is named after: 4
 upstream's 4.8.0 plus everything below. Upstream's own changes are in `CHANGELOG.md`, which
 stays untouched here so that merging it never conflicts. See `FORK.md`.
 
+## [Unreleased]
+
+### Changed
+- CI runs the tests in parallel, and a release builds the Docker image for every platform on a
+  runner of its own. The image for 32-bit ARM is compiled with a native cross compiler instead of
+  an emulated one.
+
 ## [4.8.0.1]
 
 After this update everyone has to sign in once more: sessions from before it are no longer valid.

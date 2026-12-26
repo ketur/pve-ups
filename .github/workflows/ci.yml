@@ -14,22 +14,29 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install
-        run: pip install -e ".[dev]"
+        run: pip install -e ".[dev]" pytest-xdist
       - name: Test
-        run: pytest -q
+        run: pytest -q -n auto
 
   # The settings page against the real server, in a real browser. Without Playwright the
-  # job above skips these tests.
+  # job above skips these tests. In three jobs, because one long run gets slower and slower.
   ui:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
       - name: Install
-        run: pip install -e ".[dev,ui]"
+        run: pip install -e ".[dev,ui]" pytest-xdist
       - name: Browser
         run: playwright install --with-deps chromium
       - name: Test
-        run: pytest -q tests/ui
+        run: |
+          files=$(ls tests/ui/test_*.py | awk 'NR % 3 == ${{ matrix.part }}')
+          echo "$files"
+          pytest -q -n auto $files

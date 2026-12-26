@@ -55,8 +55,17 @@ jobs:
             dist/pve-usv-*.tar.gz
             install.sh
 
+  # Every platform on a runner of its own, then one image out of all of them. The arm64 runner
+  # is a real one. No runner of GitHub's executes 32-bit ARM code, so arm/v7 (Raspberry Pi 3/4/5
+  # on a 32-bit OS) stays emulated, with a native compiler (see the Dockerfile).
   docker:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - { platform: linux/amd64, name: amd64, runner: ubuntu-latest }
+          - { platform: linux/arm64, name: arm64, runner: ubuntu-24.04-arm }
+          - { platform: linux/arm/v7, name: armv7, runner: ubuntu-latest }
     permissions:
       contents: read
       packages: write
@@ -64,13 +73,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Put the version of the tag into the image
-        id: version
-        run: |
-          bash scripts/stamp-version.sh "$GITHUB_REF_NAME"
-          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: bash scripts/stamp-version.sh "$GITHUB_REF_NAME"
 
-      # Emulates arm64/arm/v7 on the amd64 runner (Raspberry Pi 3/4/5, 64- and 32-bit OS).
       - uses: docker/setup-qemu-action@v3
+        if: matrix.name == 'armv7'
 
       - uses: docker/setup-buildx-action@v3
 
@@ -81,13 +87,52 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # Without a tag, only under its digest: nobody gets an image that lacks a platform.
       - name: Build and push
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: true
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
-          tags: |
-            ghcr.io/ketur/pve-ups:${{ steps.version.outputs.version }}
-            ghcr.io/ketur/pve-ups:${{ github.ref_name }}
-            ghcr.io/ketur/pve-ups:latest
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=ghcr.io/ketur/pve-ups,push-by-digest=true,name-canonical=true,push=true
+
+      - name: Pass on the digest
+        run: |
+          mkdir digests
+          echo "${{ steps.build.outputs.digest }}" > "digests/${{ matrix.name }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.name }}
+          path: digests
+          if-no-files-found: error
+          retention-days: 1
+
+  docker-publish:
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish the image for all platforms
+        run: |
+          image=ghcr.io/ketur/pve-ups
+          docker buildx imagetools create \
+            -t "$image:${GITHUB_REF_NAME#v}" -t "$image:$GITHUB_REF_NAME" -t "$image:latest" \
+            $(sed "s|^|$image@|" digests/*)
+          docker buildx imagetools inspect "$image:$GITHUB_REF_NAME"

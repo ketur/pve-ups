@@ -11,11 +11,48 @@
 # wheels for every dependency; on arm/v7 several (cffi, argon2-cffi-bindings, httptools,
 # uvloop, pyyaml, websockets) only ship sources, so they are compiled in the build stage
 # below and the runtime image stays free of a compiler.
-FROM python:3.11-slim AS build
-
+FROM python:3.11-slim AS compiler-amd64
 RUN apt-get update \
     && apt-get install -y --no-install-recommends build-essential libffi-dev \
     && rm -rf /var/lib/apt/lists/*
+
+FROM compiler-amd64 AS compiler-arm64
+
+# arm/v7 is built under emulation, and an emulated compiler is very slow. So it gets a compiler
+# for the machine that builds: that one runs natively, only its output is ARM code. Everything
+# it needs is under paths of its own, next to the ARM system.
+FROM --platform=$BUILDPLATFORM python:3.11-slim AS cross
+ARG BUILDARCH
+RUN set -eu; mkdir -p /cross/usr; \
+    if [ "$BUILDARCH" != arm ]; then \
+        apt-get update; \
+        apt-get install -y --no-install-recommends gcc-arm-linux-gnueabihf libc6-dev-armhf-cross; \
+        cp -a --parents /usr/bin/arm-linux-gnueabihf-* /usr/arm-linux-gnueabihf /usr/lib/gcc-cross \
+            "/usr/lib/$(uname -m)-linux-gnu" /cross; \
+        cp -a --parents /usr/lib64 /cross 2>/dev/null || true; \
+        cp -a --parents /usr/lib/ld-linux-* /cross 2>/dev/null || true; \
+        cp -a --parents /usr/libexec/gcc-cross /cross 2>/dev/null || true; \
+    fi
+
+FROM python:3.11-slim AS compiler-arm
+ARG BUILDARCH
+COPY --from=cross /cross/usr /usr
+RUN set -eu; \
+    apt-get update; \
+    if [ "$BUILDARCH" = arm ]; then \
+        apt-get install -y --no-install-recommends build-essential libffi-dev; \
+    else \
+        apt-get install -y --no-install-recommends make libffi-dev libatomic1; \
+        [ ! -d /usr/lib64 ] || [ -e /lib64 ] || ln -s usr/lib64 /lib64; \
+        for tool in gcc ar ld nm ranlib strip objdump; do \
+            ln -s "/usr/bin/arm-linux-gnueabihf-$tool" "/usr/local/bin/$tool"; \
+        done; \
+        ln -s gcc /usr/local/bin/cc; \
+        gcc --version; \
+    fi; \
+    rm -rf /var/lib/apt/lists/*
+
+FROM compiler-${TARGETARCH} AS build
 
 WORKDIR /src
 
