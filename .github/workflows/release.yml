@@ -9,7 +9,12 @@ permissions:
   packages: write
 
 jobs:
+  dependencies:
+    name: Dependencies
+    uses: ./.github/workflows/dependencies.yml
+
   release:
+    needs: dependencies
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,6 +64,7 @@ jobs:
   # is a real one. No runner of GitHub's executes 32-bit ARM code, so arm/v7 (Raspberry Pi 3/4/5
   # on a 32-bit OS) stays emulated, with a native compiler (see the Dockerfile).
   docker:
+    needs: dependencies
     runs-on: ${{ matrix.runner }}
     strategy:
       matrix:

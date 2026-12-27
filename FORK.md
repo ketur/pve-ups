@@ -17,6 +17,14 @@ git switch dev && git merge my-change && git push
 Describe it in `CHANGELOG.fork.md`. Leave `CHANGELOG.md` and `__version__` to upstream; both
 would conflict with every one of its releases.
 
+After a change to the dependencies in `pyproject.toml`, also when it came from upstream:
+
+```bash
+uv lock && scripts/export-requirements.sh    # and commit uv.lock and deploy/requirements*.txt
+```
+
+Releases install from these files, and CI fails while they don't match.
+
 ## Take over upstream's changes
 
 ```bash

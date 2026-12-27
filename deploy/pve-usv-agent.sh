@@ -83,6 +83,16 @@ install_units() {
   systemctl enable --now pve-usv-agent.timer >/dev/null 2>&1 || true
 }
 
+install_app() {
+  # A package brings its own install script, which takes the versions it was tested with.
+  # Packages from upstream, and older ones of this fork, have none: there pip picks the versions.
+  if [ -f "$APP_DIR/deploy/install-app.sh" ]; then
+    bash "$APP_DIR/deploy/install-app.sh" "$APP_DIR"
+  else
+    "$APP_DIR/venv/bin/pip" install --quiet --upgrade "$APP_DIR"
+  fi
+}
+
 backup_config() {  # <running version> -> copy of config.yaml as config.yaml.pre-<version>
   # Taken before anything is replaced. An older release refuses a config that names a
   # target or source type it does not know yet, so going back after the new version has
@@ -156,6 +166,12 @@ shutil.copytree(os.path.join(src, "app"), dst_app)
 atomic_copy(os.path.join(src, "pyproject.toml"), os.path.join(app_dir, "pyproject.toml"))
 
 deploy_src = os.path.join(src, "deploy")
+# Left over from the running version, it would install that one's dependencies (install_app).
+if not os.path.isfile(os.path.join(deploy_src, "install-app.sh")):
+    try:
+        os.remove(os.path.join(app_dir, "deploy", "install-app.sh"))
+    except FileNotFoundError:
+        pass
 if os.path.isdir(deploy_src):
     for root, _dirs, files in os.walk(deploy_src):
         rel = os.path.relpath(root, deploy_src)
@@ -179,7 +195,7 @@ PY
   va="$(read_version "$APP_DIR/app/__init__.py")"
   log_line "Files replaced (new: ${va:-?})"
 
-  if ! pip_out="$("$APP_DIR/venv/bin/pip" install --quiet --upgrade "$APP_DIR" 2>&1)"; then
+  if ! pip_out="$(install_app 2>&1)"; then
     log_line "ERROR during pip install: $pip_out"
     write_result false "$job" "$vb" "$va" "$va" \
       "pip install failed: $(echo "$pip_out" | tail -n 3 | tr '\n' ' ')"

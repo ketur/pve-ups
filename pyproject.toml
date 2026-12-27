@@ -22,15 +22,14 @@ dependencies = [
     "fastapi>=0.110",
     "uvicorn[standard]>=0.29",
     "httpx>=0.27",
-    "pysnmp>=6.2",            # lextudio fork, async SNMP v1/v2c/v3
+    # lextudio fork, async SNMP v1/v2c/v3. Floor 7.1.30: the first whose AES takes CFB from
+    # cryptography.hazmat.decrepit. The old place is announced for removal.
+    "pysnmp>=7.1.30",
     # pysnmp 7.x ships no ciphers of its own and delegates SNMPv3 privacy (DES/3DES/AES)
     # to this package; without it every authPriv poll fails with "Ciphering services not
     # available". It declares the dependency only in its dev extra, so we must pull it in.
-    # Floor 43: DES/3DES import cryptography.hazmat.decrepit, which starts there. Capped
-    # below 50 on purpose: pysnmp's AES still uses primitives.ciphers.modes.CFB, which
-    # cryptography 49 deprecates and announces for removal — an uncapped upgrade would
-    # silently break SNMPv3 privacy again. Lift the cap once pysnmp moved to decrepit.
-    "cryptography>=43,<50",
+    # Floor 50: 49 and older have a known vulnerability (GHSA-g6cj-pr64-35w5).
+    "cryptography>=50",
     # SSH shutdown target. Pure Python on top of the cryptography above, so no new
     # compiled code (arm/v7 Docker build). Imported only when an SSH target is used
     # (app/ssh.py): an update whose pip step could not fetch it costs the SSH targets,
@@ -55,6 +54,8 @@ ui = ["playwright>=1.49"]
 # Only for CI, and only of this fork. With uv: uv sync --locked --extra dev --group ci
 [dependency-groups]
 ci = ["pytest-xdist>=3.6"]
+# What installs the app itself, for deploy/requirements-build.txt.
+installer = ["pip>=26.1", "setuptools>=77"]
 
 [project.urls]
 Homepage = "https://github.com/ffind-dev/pve-ups"
@@ -85,3 +86,6 @@ app = ["web/*", "web/i18n/*", "web/fonts/*"]
 # No release younger than a week: most malicious ones are found and removed before that.
 [tool.uv]
 exclude-newer = "7 days"
+# One version of a package for every Python. Otherwise the appliance (Debian 12, Python 3.11.2)
+# would get older ones than CI tests with, because some new releases need 3.11.5.
+fork-strategy = "fewest"

@@ -7,8 +7,16 @@ stays untouched here so that merging it never conflicts. See `FORK.md`.
 ## [Unreleased]
 
 ### Changed
-- CI scans the dependencies for malware and known vulnerabilities, on every push and once a day,
-  and tests with the versions in `uv.lock`. `osv-scanner.toml` lists the accepted findings.
+- **A release installs exactly the packages it was tested with.** The installer, the in-app update
+  and the Docker image take the versions and hashes of `uv.lock`, through
+  `deploy/requirements*.txt`. Before, pip picked the newest ones on the day of the installation.
+  The first update from an older version is still done by that version, the old way; uploading the
+  same package once more then installs the tested versions.
+- cryptography 50 or newer, which fixes GHSA-g6cj-pr64-35w5. It was held below 50 for pysnmp's AES
+  encryption, which since pysnmp 7.1.30 no longer uses what cryptography is going to remove.
+- CI scans the dependencies for malware and known vulnerabilities, on every push, once a day and
+  before a release, and tests with the versions in `uv.lock`. `osv-scanner.toml` lists the accepted
+  findings.
 - `uv.lock` is up to date again, with fixed versions of anyio, certifi and pyasn1. uv takes in no
   release younger than a week.
 - CI runs the tests in parallel, and a release builds the Docker image for every platform on a

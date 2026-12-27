@@ -4153,22 +4153,30 @@ def test_snmpv3_privacy_ciphers_are_available():
     assert aes.PysnmpCryptoError is False, "SNMPv3 AES privacy unavailable"
 
 
-def test_cryptography_still_exposes_the_apis_pysnmp_uses():
-    """Guard the two symbols pysnmp reaches for — the import flags above would not notice.
+def test_snmpv3_privacy_encrypts_and_decrypts():
+    """Really encrypt with every cipher — the import flags above would not notice.
 
-    A missing package trips PysnmpCryptoError, but an API that merely *moved* still
-    imports and only blows up while encrypting, i.e. on the user's box. cryptography 49
-    already deprecates primitives.ciphers.modes.CFB (used by pysnmp's AES) and announces
-    its removal; this test fails the day it happens instead of the privacy silently
-    breaking again. See the version cap in pyproject.toml.
+    A missing package trips PysnmpCryptoError, but an API that merely *moved* inside
+    `cryptography` can still import and only blow up while encrypting, i.e. on the user's box.
     """
-    from cryptography.hazmat.decrepit.ciphers import algorithms as decrepit_algorithms
-    from cryptography.hazmat.primitives.ciphers import modes
+    import pysnmp.hlapi.asyncio  # noqa: F401
+    from pyasn1.type import univ
+    from pysnmp.proto.secmod.eso.priv import aes192, aes256, des3
+    from pysnmp.proto.secmod.rfc3414.auth import hmacsha
+    from pysnmp.proto.secmod.rfc3414.priv import des
+    from pysnmp.proto.secmod.rfc3826.priv import aes
 
-    assert hasattr(modes, "CFB"), "pysnmp AES needs primitives.ciphers.modes.CFB"
-    assert hasattr(
-        decrepit_algorithms, "TripleDES"
-    ), "pysnmp DES needs decrepit.ciphers.algorithms.TripleDES"
+    engine_id = univ.OctetString(hexValue="80004fb805636c6f75644dab22cc")
+    plain = b"0123456789abcdef" * 3
+    for cipher in (des.Des(), des3.Des3(), aes.Aes(), aes192.Aes192(), aes256.Aes256()):
+        name = type(cipher).__name__
+        key = cipher.localize_key(
+            hmacsha.HmacSha.SERVICE_ID, cipher.hash_passphrase(
+                hmacsha.HmacSha.SERVICE_ID, univ.OctetString("privpassword")), engine_id)
+        encrypted, salt = cipher.encrypt_data(key, (1, 2, None), plain)
+        assert not bytes(encrypted).startswith(plain), name
+        decrypted = bytes(cipher.decrypt_data(key, (1, 2, salt), encrypted))
+        assert decrypted.rstrip(b"\0") == plain, name  # DES pads with zeros
 
 
 def test_cryptography_is_a_declared_dependency():
