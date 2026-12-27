@@ -1,0 +1,35 @@
+# Checks the lockfile for malware and known vulnerabilities, with OSV-Scanner: every day, because
+# new ones become known without a change here, and as part of CI. Accepted findings are listed in
+# osv-scanner.toml.
+name: Dependencies
+
+on:
+  schedule:
+    - cron: "37 5 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan for malware and vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # To update: take a release at least a week old, and the hash from its SHA256SUMS file.
+      - name: Get OSV-Scanner
+        env:
+          VERSION: 2.7.1
+          SHA256: fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v$VERSION/osv-scanner_linux_amd64"
+          echo "$SHA256  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - name: Scan
+        run: '"$RUNNER_TEMP/osv-scanner" scan source --recursive --config osv-scanner.toml .'
