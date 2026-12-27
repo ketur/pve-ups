@@ -7,6 +7,10 @@ stays untouched here so that merging it never conflicts. See `FORK.md`.
 ## [Unreleased]
 
 ### Changed
+- CI scans the dependencies for malware and known vulnerabilities, on every push and once a day,
+  and tests with the versions in `uv.lock`. `osv-scanner.toml` lists the accepted findings.
+- `uv.lock` is up to date again, with fixed versions of anyio, certifi and pyasn1. uv takes in no
+  release younger than a week.
 - CI runs the tests in parallel, and a release builds the Docker image for every platform on a
   runner of its own. The image for 32-bit ARM is compiled with a native cross compiler instead of
   an emulated one.

@@ -52,6 +52,10 @@ dev = [
 # Browser tests (tests/ui). Needs a browser once: playwright install chromium
 ui = ["playwright>=1.49"]
 
+# Only for CI, and only of this fork. With uv: uv sync --locked --extra dev --group ci
+[dependency-groups]
+ci = ["pytest-xdist>=3.6"]
+
 [project.urls]
 Homepage = "https://github.com/ffind-dev/pve-ups"
 Changelog = "https://github.com/ffind-dev/pve-ups/blob/main/CHANGELOG.md"
@@ -77,3 +81,7 @@ version = { attr = "app.__version__" }
 
 [tool.setuptools.package-data]
 app = ["web/*", "web/i18n/*", "web/fonts/*"]
+
+# No release younger than a week: most malicious ones are found and removed before that.
+[tool.uv]
+exclude-newer = "7 days"

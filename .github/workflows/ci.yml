@@ -5,7 +5,15 @@ on:
     branches: [main, dev]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  dependencies:
+    name: Dependencies
+    uses: ./.github/workflows/dependencies.yml
+
+  # The versions come from uv.lock. If this fails because the lockfile is out of date: uv lock
   test:
     runs-on: ubuntu-latest
     steps:
@@ -13,10 +21,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
       - name: Install
-        run: pip install -e ".[dev]" pytest-xdist
+        run: uv sync --locked --extra dev --group ci
       - name: Test
-        run: pytest -q -n auto
+        run: uv run --no-sync pytest -q -n auto
 
   # The settings page against the real server, in a real browser. Without Playwright the
   # job above skips these tests. In three jobs, because one long run gets slower and slower.
@@ -31,12 +43,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
       - name: Install
-        run: pip install -e ".[dev,ui]" pytest-xdist
+        run: uv sync --locked --extra dev --extra ui --group ci
       - name: Browser
-        run: playwright install --with-deps chromium
+        run: uv run --no-sync playwright install --with-deps chromium
       - name: Test
         run: |
           files=$(ls tests/ui/test_*.py | awk 'NR % 3 == ${{ matrix.part }}')
           echo "$files"
-          pytest -q -n auto $files
+          uv run --no-sync pytest -q -n auto $files

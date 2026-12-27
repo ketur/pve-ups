@@ -1,0 +1,8 @@
+# Findings of OSV-Scanner that are accepted for now. .github/workflows/dependencies.yml fails on every
+# other one. After the date in effectiveUntil it fails on that one again, as a reminder.
+# Never list an id that starts with MAL-: that is malware.
+
+[[IgnoredVulns]]
+id = "GHSA-g6cj-pr64-35w5"
+effectiveUntil = 2027-03-31
+reason = "cryptography before 50.0.0, which pyproject.toml excludes: only the decryption of PKCS#7 messages is affected, and neither the app nor its dependencies use it."
