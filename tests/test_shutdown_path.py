@@ -672,6 +672,9 @@ def _state_cfg(**th) -> AppConfig:
     json.dumps({"on_battery_since": {"u": (datetime.now(timezone.utc)
                                            - timedelta(hours=30)).isoformat()}}),  # too old
     json.dumps({"on_battery_since": {"gone": datetime.now(timezone.utc).isoformat()}}),
+], ids=[  # without the time of day: pytest-xdist needs the same names in every process
+    "broken-json", "list", "string", "not-a-date", "number", "no-zone", "future", "too-old",
+    "unknown-ups",
 ])
 def test_a_damaged_state_file_restores_nothing_and_never_raises(content):
     engine_mod.STATE_PATH.write_text(content, encoding="utf-8")
