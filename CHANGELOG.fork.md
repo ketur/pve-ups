@@ -6,6 +6,15 @@ stays untouched here so that merging it never conflicts. See `FORK.md`.
 
 ## [Unreleased]
 
+## [4.8.0.2]
+
+### Highlights
+- Installer, in-app update and Docker image install exactly the packages this release was tested
+  with, checked by hash, instead of the newest ones of the day.
+- **Updating from 4.8.0.1 or older: upload the package twice.** The old version does the first
+  update and still picks packages itself; the second one installs the tested ones.
+- cryptography 51, which fixes a known vulnerability (GHSA-g6cj-pr64-35w5).
+
 ### Changed
 - **A release installs exactly the packages it was tested with.** The installer, the in-app update
   and the Docker image take the versions and hashes of `uv.lock`, through
