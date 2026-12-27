@@ -27,6 +27,8 @@ docs/           export-ignore
 tests/          export-ignore
 snmpdata/       export-ignore
 scripts/        export-ignore
+uv.lock         export-ignore
+osv-scanner.toml export-ignore
 .gitattributes  export-ignore
 .gitignore      export-ignore
 # Docker deployment files: the tarball is the LXC update package unpacked into

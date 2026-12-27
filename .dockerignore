@@ -1,5 +1,6 @@
 # Keep the build context to what the Dockerfile actually copies (app/, pyproject.toml,
-# README.md). The leading-dot wildcard covers .git and any editor/tooling directory.
+# README.md, deploy/requirements*.txt). The leading-dot wildcard covers .git and any
+# editor/tooling directory.
 .*
 .github
 tests
@@ -7,7 +8,8 @@ snmpdata
 scripts
 docs
 Screenshots
-deploy
+deploy/*
+!deploy/requirements*.txt
 simulator
 *.md
 !README.md

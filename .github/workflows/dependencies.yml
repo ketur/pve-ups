@@ -1,6 +1,6 @@
 # Checks the lockfile for malware and known vulnerabilities, with OSV-Scanner: every day, because
-# new ones become known without a change here, and as part of CI. Accepted findings are listed in
-# osv-scanner.toml.
+# new ones become known without a change here, and as part of CI and of a release. Accepted findings
+# are listed in osv-scanner.toml. Also checks that a release installs what is in the lockfile.
 name: Dependencies
 
 on:
@@ -33,3 +33,21 @@ jobs:
           chmod +x "$RUNNER_TEMP/osv-scanner"
       - name: Scan
         run: '"$RUNNER_TEMP/osv-scanner" scan source --recursive --config osv-scanner.toml .'
+
+  requirements:
+    name: Requirements match uv.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.14.0
+          checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+      # If this fails: scripts/export-requirements.sh, and commit the result.
+      - name: Compare
+        run: |
+          scripts/export-requirements.sh
+          git diff --exit-code -- deploy

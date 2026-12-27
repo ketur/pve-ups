@@ -56,13 +56,18 @@ FROM compiler-${TARGETARCH} AS build
 
 WORKDIR /src
 
-# Only what "pip install ." needs: pyproject.toml references README.md as the
-# package's long description.
+# All dependencies as wheels, in the versions and with the hashes of uv.lock: downloaded where
+# available, built otherwise. What such a build needs is not in uv.lock (arm/v7 only), so pip
+# takes no release of it younger than a week.
+COPY deploy/requirements.txt deploy/requirements-build.txt ./deploy/
+RUN pip install --no-cache-dir --require-hashes -r deploy/requirements-build.txt \
+    && PIP_UPLOADED_PRIOR_TO=P7D pip wheel --no-cache-dir --wheel-dir /wheels \
+        --require-hashes -r deploy/requirements.txt
+
+# The app itself. pyproject.toml references README.md as the package's long description.
 COPY pyproject.toml README.md ./
 COPY app ./app
-
-# The app and all its dependencies as wheels: downloaded where available, built otherwise.
-RUN pip wheel --no-cache-dir --wheel-dir /wheels .
+RUN pip wheel --no-cache-dir --no-deps --no-build-isolation --wheel-dir /wheels .
 
 FROM python:3.11-slim AS runtime
 

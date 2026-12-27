@@ -19,8 +19,7 @@ install -d -o pveusv -g pveusv -m 0750 \
 
 echo ">> Creating virtualenv + installing app"
 python3 -m venv "$APP_DIR/venv"
-"$APP_DIR/venv/bin/pip" install --quiet --upgrade pip
-"$APP_DIR/venv/bin/pip" install --quiet "$APP_DIR"
+bash "$APP_DIR/deploy/install-app.sh" "$APP_DIR"
 
 echo ">> Installing systemd service"
 install -m 0644 "$APP_DIR/deploy/pve-usv.service" /etc/systemd/system/pve-usv.service
