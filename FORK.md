@@ -11,7 +11,16 @@
 ```bash
 git switch dev && git switch -c my-change
 # ... commit ...
+scripts/test.sh
 git switch dev && git merge my-change && git push
+```
+
+`scripts/test.sh` runs all tests the way CI does, in a container, in under two minutes after the
+first time. It needs podman or docker. From a machine without them, such as the Mac:
+
+```bash
+scripts/test.sh --on dev4                       # everything, on dev4, with uncommitted changes
+scripts/test.sh --on dev4 tests/test_auth.py    # one file first is quicker
 ```
 
 Describe it in `CHANGELOG.fork.md`. Leave `CHANGELOG.md` and `__version__` to upstream; both
@@ -32,7 +41,7 @@ scripts/sync-upstream.sh          # --push also pushes main and the new branch
 ```
 
 It moves `main` forward and merges it into a new `sync/...` branch made from `dev`. Look at the
-result, run the tests, then:
+result, run `scripts/test.sh`, then:
 
 ```bash
 git switch dev && git merge --ff-only sync/<name> && git push

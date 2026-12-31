@@ -6,6 +6,9 @@ stays untouched here so that merging it never conflicts. See `FORK.md`.
 
 ## [Unreleased]
 
+### Added
+- `scripts/test.sh` runs the tests the way CI does, in a container, here or on another machine.
+
 ## [4.8.0.2]
 
 ### Highlights
